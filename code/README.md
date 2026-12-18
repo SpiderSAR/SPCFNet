@@ -10,10 +10,10 @@ Use Python 3.10 and a PyTorch build compatible with your hardware. The reference
 python -m pip install -r requirements.txt
 ```
 
-From the companion MCST-Flood record, extract all four ZIPs into a single directory and keep the original folder names. The examples use a sibling directory called `MCST-Flood`. Change `--data-root` to match your local directory.
+Follow the [MCST-Flood download instructions](../dataset/README.md#download) to extract all four archives into `../dataset/`. If you store the data elsewhere, change `--data-root` in the examples below.
 
 ```text
-MCST-Flood/
+dataset/
     pre_Opt/
     pre_SAR/
     post_SAR/
@@ -30,7 +30,7 @@ SPCF-Net/
 The dataset contains the complete set of 2,073 samples. Individual study assignments are not distributed. Run this command before training, using a writable directory for the extracted data.
 
 ```bash
-python prepare_data.py --data-root ../MCST-Flood
+python prepare_data.py --data-root ../dataset
 ```
 
 - **Default.** On first use, the script shuffles the samples within each region and writes a new local `splits.csv` with 1,243 training, 414 validation and 416 test samples. The regional counts match the aggregate table in the data README. Actual assignments will differ from the study.
@@ -43,15 +43,15 @@ python prepare_data.py --data-root ../MCST-Flood
 First check the installation with one training batch and one validation batch per group. The resulting weights serve only to check the workflow.
 
 ```bash
-python train_ablations.py --data-root ../MCST-Flood --smoke-test --batch-size 1
+python train_ablations.py --data-root ../dataset --smoke-test --batch-size 1
 ```
 
 Choose one training command. The first runs the main model. The second runs all six groups, including the main model. The third illustrates a subset.
 
 ```bash
-python train.py --data-root ../MCST-Flood
-python train_ablations.py --data-root ../MCST-Flood
-python train_ablations.py --data-root ../MCST-Flood --groups C3 C4 E1
+python train.py --data-root ../dataset
+python train_ablations.py --data-root ../dataset
+python train_ablations.py --data-root ../dataset --groups C3 C4 E1
 ```
 
 Use `--epochs`, `--batch-size`, `--num-workers` and `--output-root` to override runtime settings. Each run creates a new directory under `runs/` by default. The group directory holds `config.json`, curves, a log and two state dictionaries. The script saves `best_loss.pth` at minimum validation loss and updates `best_metric.pth` when both validation IoU and F1 improve. Keep the configuration and weights together.
@@ -59,7 +59,7 @@ Use `--epochs`, `--batch-size`, `--num-workers` and `--output-root` to override 
 Replace `RUN_DIR` with the run directory printed by training. Use the group name matching the weights.
 
 ```bash
-python test.py --data-root ../MCST-Flood --model E2 --checkpoint RUN_DIR/E2_preOpt_preSAR_postSAR_cmcca/best_metric.pth
+python test.py --data-root ../dataset --model E2 --checkpoint RUN_DIR/E2_preOpt_preSAR_postSAR_cmcca/best_metric.pth
 ```
 
 The test script processes every tile in the local test subset (416 for the default partition). Use `--max-samples 2` for a short check and `--output-dir` to specify a fresh destination. It aggregates pixel counts across tiles to calculate precision, recall, F1, IoU and overall accuracy. The output includes `test_metrics.txt`, binary PNG predictions (0 or 255) and RGB error maps. White denotes true positives, red false positives, blue false negatives and black true negatives.
